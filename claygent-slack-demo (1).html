@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claygent Slack Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, #root { height: 100%; width: 100%; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    function ClaygentSlackDemo() {
+      const [currentStep, setCurrentStep] = useState(0);
+      const [activeScenario, setActiveScenario] = useState('brief');
+      const [isPlaying, setIsPlaying] = useState(false);
+      const messagesEndRef = useRef(null);
+
+      const scrollToBottom = () => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      };
+
+      const scenarios = [
+        { id: 'brief', name: 'Pre-Meeting Brief', icon: '📋' },
+        { id: 'enrich', name: 'Lead Enrichment', icon: '🔍' },
+        { id: 'gong', name: 'Gong Analysis', icon: '🎯' },
+      ];
+
+      const ClaygentAvatar = ({ size = 'md' }) => {
+        const sizes = { sm: 'w-5 h-5', md: 'w-9 h-9', lg: 'w-11 h-11' };
+        return (
+          <div className={`${sizes[size]} rounded-lg overflow-hidden flex-shrink-0`}>
+            <svg viewBox="0 0 100 100" className="w-full h-full">
+              <rect width="100" height="100" fill="#fff"/>
+              <ellipse cx="55" cy="60" rx="28" ry="30" fill="#00D4E8"/>
+              <ellipse cx="52" cy="58" rx="20" ry="22" fill="#E91E8C"/>
+              <ellipse cx="50" cy="56" rx="12" ry="14" fill="#FFD93D"/>
+              <ellipse cx="50" cy="32" rx="35" ry="8" fill="#2D3436"/>
+              <path d="M25 32 Q25 15 50 15 Q75 15 75 32" fill="#2D3436"/>
+              <rect x="20" y="28" width="60" height="8" fill="#2D3436"/>
+              <rect x="40" y="26" width="20" height="4" fill="#1a1a1a"/>
+              <ellipse cx="40" cy="42" rx="8" ry="6" fill="#1a1a1a"/>
+              <ellipse cx="60" cy="42" rx="8" ry="6" fill="#1a1a1a"/>
+              <rect x="48" y="40" width="4" height="3" fill="#1a1a1a"/>
+            </svg>
+          </div>
+        );
+      };
+
+      const UserAvatar = ({ initials, color, size = 'md' }) => {
+        const sizes = { sm: 'w-5 h-5 text-[8px]', md: 'w-9 h-9 text-sm', lg: 'w-11 h-11 text-base' };
+        return (
+          <div className={`${sizes[size]} rounded-lg ${color} flex items-center justify-center flex-shrink-0`}>
+            <span className="text-white font-semibold">{initials}</span>
+          </div>
+        );
+      };
+
+      const TypingIndicator = () => (
+        <div className="flex items-center gap-2 px-5 py-2">
+          <ClaygentAvatar />
+          <div className="flex items-center gap-1.5 text-[#616061] text-sm">
+            <span>Claygent is researching</span>
+            <div className="flex gap-0.5">
+              <div className="w-1.5 h-1.5 bg-cyan-400 rounded-full animate-bounce" style={{animationDelay: '0ms'}}></div>
+              <div className="w-1.5 h-1.5 bg-pink-500 rounded-full animate-bounce" style={{animationDelay: '150ms'}}></div>
+              <div className="w-1.5 h-1.5 bg-yellow-400 rounded-full animate-bounce" style={{animationDelay: '300ms'}}></div>
+            </div>
+          </div>
+        </div>
+      );
+
+      const Badge = ({ children, variant = 'default' }) => {
+        const variants = {
+          default: 'bg-[#565856] text-[#e8e8e8]',
+          success: 'bg-emerald-500/20 text-emerald-600',
+          info: 'bg-cyan-500/20 text-cyan-600',
+          pink: 'bg-pink-500/20 text-pink-600',
+          app: 'bg-[#1264a3] text-white'
+        };
+        return <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${variants[variant]}`}>{children}</span>;
+      };
+
+      const briefSteps = [
+        { type: 'user', name: 'Sarah Chen', initials: 'SC', color: 'bg-purple-600', time: '9:42 AM',
+          content: "@Claygent I have a call with Datadog in 30 minutes. Can you pull up some info on them?" },
+        { type: 'typing' },
+        { type: 'bot', time: '9:42 AM', content: (
+          <div>
+            <p className="mb-3">I pulled together a quick brief for your Datadog call, Sarah 🔍</p>
+            <div className="bg-white border border-[#e0e0e0] rounded-lg overflow-hidden max-w-lg shadow-sm">
+              <div className="flex items-center gap-3 p-3 border-b border-[#e0e0e0]">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-purple-700 flex items-center justify-center">
+                  <span className="text-white font-bold">🐕</span>
+                </div>
+                <div className="flex-1">
+                  <div className="font-semibold text-[#1d1c1d]">Datadog</div>
+                  <div className="text-[#616061] text-sm">Cloud monitoring and security platform</div>
+                </div>
+                <Badge variant="success">✓ Enriched</Badge>
+              </div>
+              <div className="p-3 grid grid-cols-2 gap-3 text-sm bg-[#f8f8f8]">
+                <div><div className="text-[#616061] text-xs uppercase tracking-wide mb-0.5">Employees</div><div className="text-[#1d1c1d] font-medium">5,400+</div></div>
+                <div><div className="text-[#616061] text-xs uppercase tracking-wide mb-0.5">Revenue</div><div className="text-[#1d1c1d] font-medium">$2.1B ARR</div></div>
+                <div><div className="text-[#616061] text-xs uppercase tracking-wide mb-0.5">Last Funding</div><div className="text-[#1d1c1d] font-medium">IPO (2019)</div></div>
+                <div><div className="text-[#616061] text-xs uppercase tracking-wide mb-0.5">Tech Stack</div><div className="text-[#1d1c1d] font-medium">AWS, K8s, Go</div></div>
+              </div>
+              <div className="px-3 pb-3 bg-[#f8f8f8]">
+                <div className="text-[#616061] text-xs uppercase tracking-wide mb-2">🔥 Key Insights</div>
+                <ul className="text-[#1d1c1d] text-sm space-y-1.5">
+                  <li className="flex items-start gap-2"><span className="text-cyan-500">•</span><span>Recently acquired Sqreen (API security) - expanding security focus</span></li>
+                  <li className="flex items-start gap-2"><span className="text-pink-500">•</span><span>Q4 earnings beat, stock up 12% - strong momentum</span></li>
+                  <li className="flex items-start gap-2"><span className="text-yellow-500">•</span><span>47 open Sales roles - aggressive growth mode</span></li>
+                </ul>
+              </div>
+              <div className="flex gap-2 p-3 border-t border-[#e0e0e0] bg-white">
+                <button className="px-3 py-1.5 bg-gradient-to-r from-cyan-500 to-pink-500 text-white rounded text-sm font-medium">Generate Talking Points</button>
+                <button className="px-3 py-1.5 bg-white border border-[#e0e0e0] text-[#1d1c1d] rounded text-sm font-medium">View in Salesforce</button>
+              </div>
+            </div>
+          </div>
+        )},
+        { type: 'user', name: 'Sarah Chen', initials: 'SC', color: 'bg-purple-600', time: '9:43 AM',
+          content: "@Claygent who should I be talking to there? I'm meeting with someone named Olivier Pomel" },
+        { type: 'typing' },
+        { type: 'bot', time: '9:43 AM', content: (
+          <div>
+            <p className="mb-3">Great news - you're meeting with the <strong className="text-[#1264a3]">CEO</strong>! Here's his profile:</p>
+            <div className="bg-white border border-[#e0e0e0] rounded-lg p-3 max-w-md shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-blue-400 to-indigo-600 flex items-center justify-center">
+                  <span className="text-white font-bold text-lg">OP</span>
+                </div>
+                <div className="flex-1">
+                  <div className="font-semibold text-[#1d1c1d] text-lg">Olivier Pomel</div>
+                  <div className="text-[#616061]">Co-Founder & CEO</div>
+                  <div className="text-[#1264a3] text-sm">Datadog</div>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                <div className="flex items-center gap-2 text-[#1d1c1d]"><span className="text-[#616061]">✉️</span><span className="text-[#1264a3]">olivier@datadoghq.com</span></div>
+                <div className="flex items-center gap-2 text-[#1d1c1d]"><span className="text-[#616061]">📞</span><span>+1 (646) 555-0142</span></div>
+              </div>
+              <div className="mt-3 pt-3 border-t border-[#e0e0e0]">
+                <div className="text-[#616061] text-xs uppercase tracking-wide mb-2">Recent Activity</div>
+                <ul className="text-sm text-[#1d1c1d] space-y-1.5">
+                  <li className="flex items-start gap-2"><span className="text-blue-500">🎤</span><span>Keynote at AWS re:Invent on observability (Nov)</span></li>
+                  <li className="flex items-start gap-2"><span className="text-green-500">📰</span><span>Fortune interview on AI in DevOps (2 weeks ago)</span></li>
+                </ul>
+              </div>
+              <div className="flex gap-2 mt-3">
+                <button className="flex-1 px-3 py-1.5 bg-[#0077b5] text-white rounded text-sm font-medium">View LinkedIn</button>
+                <button className="flex-1 px-3 py-1.5 bg-gradient-to-r from-cyan-500 to-pink-500 text-white rounded text-sm font-medium">Add to Sequence</button>
+              </div>
+            </div>
+          </div>
+        )}
+      ];
+
+      const enrichSteps = [
+        { type: 'system', content: <div className="flex items-center gap-2 text-[#616061] text-sm py-1 px-5"><span className="text-yellow-500">⚡</span><span>New lead from website form • Just now</span></div> },
+        { type: 'typing' },
+        { type: 'bot', time: '2:15 PM', content: (
+          <div>
+            <p className="mb-3">🚨 <strong className="text-emerald-600">High-intent lead detected!</strong> I've enriched the form submission:</p>
+            <div className="bg-white border border-[#e0e0e0] rounded-lg overflow-hidden max-w-lg shadow-sm">
+              <div className="flex items-center justify-between p-3 border-b border-[#e0e0e0]">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-full bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center"><span className="text-white font-bold">JT</span></div>
+                  <div><div className="font-semibold text-[#1d1c1d]">James Thompson</div><div className="text-[#616061] text-sm">VP of Revenue Operations</div></div>
+                </div>
+                <div className="text-right"><div className="text-2xl font-bold text-emerald-500">94</div><div className="text-xs text-[#616061]">Lead Score</div></div>
+              </div>
+              <div className="p-3 grid grid-cols-2 gap-3 text-sm bg-[#f8f8f8]">
+                <div><div className="text-[#616061] text-xs uppercase">Company</div><div className="text-[#1d1c1d] font-medium">Amplitude</div></div>
+                <div><div className="text-[#616061] text-xs uppercase">Size</div><div className="text-[#1d1c1d]">850 employees</div></div>
+                <div><div className="text-[#616061] text-xs uppercase">Email</div><div className="text-[#1264a3]">james.t@amplitude.com ✓</div></div>
+                <div><div className="text-[#616061] text-xs uppercase">Direct Line</div><div className="text-[#1d1c1d]">+1 (415) 555-8934</div></div>
+              </div>
+              <div className="px-3 pb-3 bg-[#f8f8f8]">
+                <div className="text-[#616061] text-xs uppercase mb-2">🎯 Why High Intent</div>
+                <ul className="text-[#1d1c1d] text-sm space-y-1">
+                  <li className="flex items-center gap-2"><span className="text-emerald-500">✓</span>Visited pricing page 3x this week</li>
+                  <li className="flex items-center gap-2"><span className="text-emerald-500">✓</span>Downloaded "Data Enrichment ROI Calculator"</li>
+                  <li className="flex items-center gap-2"><span className="text-emerald-500">✓</span>VP-level in target ICP (RevOps at Series C+)</li>
+                </ul>
+              </div>
+              <div className="flex gap-2 p-3 border-t border-[#e0e0e0]">
+                <button className="px-3 py-1.5 bg-gradient-to-r from-cyan-500 to-pink-500 text-white rounded text-sm font-medium">Claim Lead</button>
+                <button className="px-3 py-1.5 bg-[#1264a3] text-white rounded text-sm font-medium">Create SFDC Opp</button>
+                <button className="px-3 py-1.5 bg-white border border-[#e0e0e0] text-[#1d1c1d] rounded text-sm font-medium">Route to SDR</button>
+              </div>
+            </div>
+          </div>
+        )},
+        { type: 'user', name: 'Mike Rodriguez', initials: 'MR', color: 'bg-blue-600', time: '2:16 PM', content: "I'll take this one! @Claygent can you draft a personalized email?" },
+        { type: 'typing' },
+        { type: 'bot', time: '2:16 PM', content: (
+          <div>
+            <p className="mb-3">Here's a personalized email using his activity and company context ✨</p>
+            <div className="bg-white border border-[#e0e0e0] rounded-lg overflow-hidden max-w-lg shadow-sm">
+              <div className="p-3 border-b border-[#e0e0e0] bg-[#f8f8f8]">
+                <div className="text-xs text-[#616061]">To: james.t@amplitude.com</div>
+                <div className="text-sm text-[#1d1c1d] mt-1 font-medium">Subject: Quick thought on RevOps data quality at Amplitude</div>
+              </div>
+              <div className="p-4 text-sm text-[#1d1c1d] leading-relaxed">
+                <p>Hi James,</p>
+                <p className="mt-3">Noticed you've been exploring data enrichment solutions—makes total sense given Amplitude's growth trajectory <span className="bg-pink-100 text-pink-700 px-1 rounded">(congrats on the recent Statsig announcement)</span>.</p>
+                <p className="mt-3">Curious: how are you currently handling contact data decay in your RevOps stack? We've helped other product analytics companies like <span className="bg-cyan-100 text-cyan-700 px-1 rounded">Mixpanel reduce bounce rates by 40%+</span> with real-time enrichment.</p>
+                <p className="mt-3">Worth a 15-min chat this week?</p>
+                <p className="mt-3">— Mike</p>
+              </div>
+              <div className="flex gap-2 p-3 border-t border-[#e0e0e0]">
+                <button className="px-3 py-1.5 bg-gradient-to-r from-cyan-500 to-pink-500 text-white rounded text-sm font-medium">Send via Gmail</button>
+                <button className="px-3 py-1.5 bg-white border border-[#e0e0e0] text-[#1d1c1d] rounded text-sm font-medium">Edit Draft</button>
+                <button className="px-3 py-1.5 bg-white border border-[#e0e0e0] text-[#1d1c1d] rounded text-sm font-medium">Regenerate</button>
+              </div>
+            </div>
+          </div>
+        )}
+      ];
+
+      const gongSteps = [
+        { type: 'system', content: <div className="flex items-center gap-2 text-[#616061] text-sm py-1 px-5"><span className="text-purple-500">🎙️</span><span>Gong call ended: "Stripe - Discovery Call" (47 min) • Just now</span></div> },
+        { type: 'typing' },
+        { type: 'bot', time: '4:32 PM', content: (
+          <div>
+            <p className="mb-3">📞 I analyzed your Stripe discovery call. Here's the MEDDPICC breakdown:</p>
+            <div className="bg-white border border-[#e0e0e0] rounded-lg overflow-hidden max-w-xl shadow-sm">
+              <div className="flex items-center justify-between p-3 border-b border-[#e0e0e0]">
+                <div className="flex items-center gap-2"><span className="text-cyan-500">📋</span><span className="font-semibold text-[#1d1c1d]">MEDDPICC Analysis</span></div>
+                <Badge variant="pink">Auto-extracted from Gong</Badge>
+              </div>
+              <div className="p-3 space-y-2">
+                {[
+                  { key: 'M', status: 'complete', text: '$2.4M budget confirmed. "We have budget allocated for Q2"' },
+                  { key: 'E', status: 'complete', text: 'CFO (Patrick) is economic buyer. Final sign-off needed.' },
+                  { key: 'D', status: 'partial', text: 'Mentioned "data quality" 4x. Need to quantify impact.' },
+                  { key: 'D', status: 'complete', text: 'Q2 target. Board meeting in April - want results by then.' },
+                  { key: 'P', status: 'partial', text: 'Evaluating 3 vendors. Need to identify decision criteria.' },
+                  { key: 'I', status: 'complete', text: 'Sarah (RevOps Lead) is champion. Strong advocate.' },
+                  { key: 'C', status: 'missing', text: 'No competition details yet. Follow up needed.' },
+                  { key: 'C', status: 'complete', text: 'SOC2 Type II required. Legal review 2-week process.' },
+                ].map((item, i) => (
+                  <div key={i} className="flex items-start gap-3">
+                    <span className={`text-xs font-bold px-2 py-0.5 rounded ${item.status === 'complete' ? 'bg-emerald-100 text-emerald-700' : item.status === 'partial' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'}`}>{item.key}</span>
+                    <div className="text-sm text-[#1d1c1d]">{item.text}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="flex gap-2 p-3 border-t border-[#e0e0e0]">
+                <button className="px-3 py-1.5 bg-gradient-to-r from-cyan-500 to-pink-500 text-white rounded text-sm font-medium">Push to Salesforce</button>
+                <button className="px-3 py-1.5 bg-white border border-[#e0e0e0] text-[#1d1c1d] rounded text-sm font-medium">Edit Fields</button>
+              </div>
+            </div>
+          </div>
+        )},
+        { type: 'user', name: 'Sarah Chen', initials: 'SC', color: 'bg-purple-600', time: '4:33 PM', content: "@Claygent what should my next steps be?" },
+        { type: 'typing' },
+        { type: 'bot', time: '4:33 PM', content: (
+          <div>
+            <p className="mb-3">Based on the call, here are your prioritized next steps:</p>
+            <div className="bg-white border border-[#e0e0e0] rounded-lg overflow-hidden max-w-lg shadow-sm">
+              <div className="p-3 space-y-2">
+                <div className="flex items-start gap-3 p-2.5 bg-pink-50 rounded-lg" style={{borderLeft: '3px solid #ec4899'}}>
+                  <div className="w-6 h-6 rounded-full bg-pink-100 flex items-center justify-center"><span className="text-pink-600 text-xs font-bold">1</span></div>
+                  <div><div className="text-[#1d1c1d] text-sm font-medium">Send ROI Calculator</div><div className="text-[#616061] text-sm">They mentioned "data quality issues" 4x but couldn't quantify.</div></div>
+                </div>
+                <div className="flex items-start gap-3 p-2.5 bg-yellow-50 rounded-lg" style={{borderLeft: '3px solid #eab308'}}>
+                  <div className="w-6 h-6 rounded-full bg-yellow-100 flex items-center justify-center"><span className="text-yellow-600 text-xs font-bold">2</span></div>
+                  <div><div className="text-[#1d1c1d] text-sm font-medium">Schedule Patrick (CFO) intro</div><div className="text-[#616061] text-sm">Economic buyer not yet engaged.</div></div>
+                </div>
+                <div className="flex items-start gap-3 p-2.5 bg-cyan-50 rounded-lg" style={{borderLeft: '3px solid #06b6d4'}}>
+                  <div className="w-6 h-6 rounded-full bg-cyan-100 flex items-center justify-center"><span className="text-cyan-600 text-xs font-bold">3</span></div>
+                  <div><div className="text-[#1d1c1d] text-sm font-medium">Get competitive intel</div><div className="text-[#616061] text-sm">They're evaluating 3 vendors.</div></div>
+                </div>
+              </div>
+              <div className="flex gap-2 p-3 border-t border-[#e0e0e0]">
+                <button className="px-3 py-1.5 bg-gradient-to-r from-cyan-500 to-pink-500 text-white rounded text-sm font-medium">Create Follow-up Tasks</button>
+                <button className="px-3 py-1.5 bg-white border border-[#e0e0e0] text-[#1d1c1d] rounded text-sm font-medium">Draft Follow-up Email</button>
+              </div>
+            </div>
+          </div>
+        )}
+      ];
+
+      const getSteps = () => ({ brief: briefSteps, enrich: enrichSteps, gong: gongSteps }[activeScenario] || briefSteps);
+      const steps = getSteps();
+      const visibleSteps = steps.slice(0, currentStep + 1).filter(s => s.type !== 'typing');
+      const showTyping = steps[currentStep]?.type === 'typing';
+
+      useEffect(() => { setCurrentStep(0); }, [activeScenario]);
+      useEffect(() => {
+        if (isPlaying && currentStep < steps.length - 1) {
+          const timer = setTimeout(() => setCurrentStep(p => p + 1), steps[currentStep]?.type === 'typing' ? 1500 : 2500);
+          return () => clearTimeout(timer);
+        } else if (currentStep >= steps.length - 1) setIsPlaying(false);
+      }, [isPlaying, currentStep, steps.length]);
+
+      // Scroll to bottom when step changes
+      useEffect(() => {
+        scrollToBottom();
+      }, [currentStep]);
+
+      const channels = [
+        { name: 'sales-team', active: true },
+        { name: 'deal-alerts' },
+        { name: 'enterprise-accounts' },
+        { name: 'comp-intel' },
+      ];
+
+      return (
+        <div className="h-screen w-full bg-white flex flex-col overflow-hidden" style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}>
+          {/* Title bar */}
+          <div className="h-7 flex items-center px-3 flex-shrink-0" style={{backgroundColor: '#350d36'}}>
+            <div className="flex gap-2">
+              <div className="w-3 h-3 rounded-full bg-[#ff5f57]"></div>
+              <div className="w-3 h-3 rounded-full bg-[#febc2e]"></div>
+              <div className="w-3 h-3 rounded-full bg-[#28c840]"></div>
+            </div>
+            <div className="flex-1 flex items-center justify-center gap-4 text-white/60">
+              <span className="cursor-pointer">←</span>
+              <span className="cursor-pointer">→</span>
+              <span className="cursor-pointer">🕐</span>
+            </div>
+            <div className="flex items-center gap-2 bg-white/10 rounded px-3 py-1">
+              <span className="text-white/80 text-sm">🔍 Search Team Clay</span>
+            </div>
+          </div>
+
+          <div className="flex flex-1 min-h-0">
+            {/* Left icon rail */}
+            <div className="w-[70px] flex flex-col items-center py-3 flex-shrink-0" style={{backgroundColor: '#350d36'}}>
+              <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center text-[#350d36] font-bold text-lg mb-5 cursor-pointer shadow">C</div>
+              
+              <div className="flex flex-col items-center gap-3 flex-1">
+                <div className="flex flex-col items-center cursor-pointer group">
+                  <div className="w-9 h-9 rounded-lg bg-white/10 group-hover:bg-white/20 flex items-center justify-center"><span className="text-xl">🏠</span></div>
+                  <span className="text-[11px] text-white/90 mt-1">Home</span>
+                </div>
+                <div className="flex flex-col items-center cursor-pointer group">
+                  <div className="w-9 h-9 rounded-lg group-hover:bg-white/10 flex items-center justify-center"><span className="text-xl">💬</span></div>
+                  <span className="text-[11px] text-white/70 mt-1">DMs</span>
+                </div>
+                <div className="flex flex-col items-center cursor-pointer group relative">
+                  <div className="w-9 h-9 rounded-lg group-hover:bg-white/10 flex items-center justify-center"><span className="text-xl">🔔</span></div>
+                  <span className="text-[11px] text-white/70 mt-1">Activity</span>
+                  <span className="absolute top-0 right-1 w-5 h-4 bg-[#cd2553] rounded text-[10px] text-white flex items-center justify-center font-medium">41</span>
+                </div>
+                <div className="flex flex-col items-center cursor-pointer group">
+                  <div className="w-9 h-9 rounded-lg group-hover:bg-white/10 flex items-center justify-center"><span className="text-xl">📁</span></div>
+                  <span className="text-[11px] text-white/70 mt-1">Files</span>
+                </div>
+                <div className="flex flex-col items-center cursor-pointer group">
+                  <div className="w-9 h-9 rounded-lg group-hover:bg-white/10 flex items-center justify-center"><span className="text-xl">🔖</span></div>
+                  <span className="text-[11px] text-white/70 mt-1">Later</span>
+                </div>
+                <div className="flex flex-col items-center cursor-pointer group">
+                  <div className="w-9 h-9 rounded-lg group-hover:bg-white/10 flex items-center justify-center"><span className="text-lg">•••</span></div>
+                  <span className="text-[11px] text-white/70 mt-1">More</span>
+                </div>
+              </div>
+
+              <div className="mt-auto flex flex-col items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center cursor-pointer text-white text-xl">+</div>
+                <div className="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center relative">
+                  <span className="text-white text-sm font-semibold">SC</span>
+                  <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 rounded-full border-2 border-[#350d36]"></span>
+                </div>
+              </div>
+            </div>
+
+            {/* Workspace sidebar */}
+            <div className="w-[220px] flex flex-col flex-shrink-0" style={{backgroundColor: '#3f0e40'}}>
+              <div className="px-4 py-3 flex items-center justify-between" style={{borderBottom: '1px solid rgba(255,255,255,0.1)'}}>
+                <div className="flex items-center gap-1">
+                  <span className="text-white font-bold text-[17px]">Team Clay</span>
+                  <span className="text-white/60 text-sm">▾</span>
+                </div>
+                <div className="flex gap-3 text-white/60">
+                  <span className="cursor-pointer hover:text-white">⚙️</span>
+                  <span className="cursor-pointer hover:text-white">✏️</span>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto py-2 px-2">
+                <div className="space-y-0.5 mb-4">
+                  <div className="px-3 py-1.5 rounded flex items-center gap-3 text-white/90 hover:bg-white/10 cursor-pointer"><span>🧵</span><span className="text-[15px]">Threads</span></div>
+                  <div className="px-3 py-1.5 rounded flex items-center gap-3 text-white/90 hover:bg-white/10 cursor-pointer"><span>🎧</span><span className="text-[15px]">Huddles</span></div>
+                  <div className="px-3 py-1.5 rounded flex items-center gap-3 text-white/90 hover:bg-white/10 cursor-pointer"><span>📝</span><span className="text-[15px]">Recap</span></div>
+                  <div className="px-3 py-1.5 rounded flex items-center gap-3 text-white/90 hover:bg-white/10 cursor-pointer"><span>📤</span><span className="text-[15px]">Drafts & Sent</span></div>
+                  <div className="px-3 py-1.5 rounded flex items-center gap-3 text-white/90 hover:bg-white/10 cursor-pointer"><span>⭐</span><span className="text-[15px]">Starred</span></div>
+                </div>
+
+                <div className="mb-4">
+                  <div className="px-3 py-1.5 flex items-center justify-between"><span className="text-white/70 text-[15px]">Channels</span><span className="text-white/50 cursor-pointer hover:text-white">+</span></div>
+                  {channels.map((ch, i) => (
+                    <div key={i} className={`px-3 py-1 rounded flex items-center gap-2 cursor-pointer ${ch.active ? 'bg-[#1264a3] text-white' : 'text-white/80 hover:bg-white/10'}`}>
+                      <span className="text-white/60">#</span>
+                      <span className="text-[15px]">{ch.name}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mb-4">
+                  <div className="px-3 py-1.5 flex items-center justify-between"><span className="text-white/70 text-[15px]">Direct messages</span><span className="text-white/50 cursor-pointer hover:text-white">+</span></div>
+                  <div className="px-3 py-1 rounded flex items-center gap-2 cursor-pointer text-white/80 hover:bg-white/10">
+                    <UserAvatar initials="SC" color="bg-purple-600" size="sm" />
+                    <span className="text-[15px]">Sarah Chen</span>
+                  </div>
+                  <div className="px-3 py-1 rounded flex items-center gap-2 cursor-pointer text-white/80 hover:bg-white/10">
+                    <UserAvatar initials="MR" color="bg-blue-600" size="sm" />
+                    <span className="text-[15px]">Mike Rodriguez</span>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="px-3 py-1.5"><span className="text-white/70 text-[15px]">Apps</span></div>
+                  <div className="px-3 py-1.5 rounded flex items-center gap-2 cursor-pointer bg-white/10" style={{border: '1px solid rgba(255,255,255,0.2)'}}>
+                    <ClaygentAvatar size="sm" />
+                    <span className="text-[15px] font-medium text-white">Claygent</span>
+                  </div>
+                  <div className="px-3 py-1 rounded flex items-center gap-2 cursor-pointer text-white/80 hover:bg-white/10">
+                    <div className="w-5 h-5 rounded bg-[#00a1e0] flex items-center justify-center text-[9px] text-white font-bold">SF</div>
+                    <span className="text-[15px]">Salesforce</span>
+                  </div>
+                  <div className="px-3 py-1 rounded flex items-center gap-2 cursor-pointer text-white/80 hover:bg-white/10">
+                    <div className="w-5 h-5 rounded bg-[#7c3aed] flex items-center justify-center text-[9px] text-white font-bold">G</div>
+                    <span className="text-[15px]">Gong</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Main content */}
+            <div className="flex-1 flex flex-col min-w-0 bg-white">
+              <div className="h-12 border-b border-[#e0e0e0] flex items-center justify-between px-4 flex-shrink-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-lg">⭐</span>
+                  <span className="text-[#1d1c1d] font-bold text-lg"># sales-team</span>
+                </div>
+                <div className="flex items-center gap-4 text-[#616061]">
+                  <span>🎧</span><span>▾</span><span>🔔</span><span>🔍</span>
+                </div>
+              </div>
+
+              <div className="border-b border-[#e0e0e0] px-4 flex items-center gap-6 flex-shrink-0">
+                <div className="flex items-center gap-2 py-2.5 border-b-2 border-[#1264a3]">
+                  <span className="text-[#1264a3]">💬</span>
+                  <span className="text-[15px] font-medium text-[#1d1c1d]">Messages</span>
+                </div>
+                <div className="flex items-center gap-2 py-2.5 text-[#616061] cursor-pointer hover:text-[#1d1c1d]">
+                  <span>📄</span><span className="text-[15px]">Add canvas</span>
+                </div>
+                <div className="flex items-center gap-2 py-2.5 text-[#616061] cursor-pointer hover:text-[#1d1c1d]">
+                  <span>📎</span><span className="text-[15px]">Files</span>
+                </div>
+                <span className="text-[#616061]">+</span>
+              </div>
+
+              <div className="border-b border-[#e0e0e0] px-4 py-2 flex items-center gap-2 flex-shrink-0 bg-[#f8f8f8]">
+                <span className="text-[#616061] text-sm mr-2">Demo:</span>
+                {scenarios.map((s) => (
+                  <button key={s.id} onClick={() => setActiveScenario(s.id)}
+                    className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all ${activeScenario === s.id ? 'bg-gradient-to-r from-cyan-500 to-pink-500 text-white shadow' : 'bg-white border border-[#e0e0e0] text-[#1d1c1d] hover:bg-[#f0f0f0]'}`}>
+                    {s.icon} {s.name}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex-1 overflow-y-auto py-4 min-h-0 bg-white">
+                {visibleSteps.map((step, i) => {
+                  if (step.type === 'system') return <div key={i}>{step.content}</div>;
+                  if (step.type === 'user') return (
+                    <div key={i} className="flex gap-2 px-5 py-2 hover:bg-[#f8f8f8]">
+                      <UserAvatar initials={step.initials} color={step.color} />
+                      <div className="flex-1">
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-bold text-[#1d1c1d]">{step.name}</span>
+                          <span className="text-[#616061] text-xs">{step.time}</span>
+                        </div>
+                        <div className="text-[#1d1c1d] mt-0.5">{step.content}</div>
+                      </div>
+                    </div>
+                  );
+                  if (step.type === 'bot') return (
+                    <div key={i} className="flex gap-2 px-5 py-2 hover:bg-[#f8f8f8]">
+                      <ClaygentAvatar />
+                      <div className="flex-1">
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-bold text-[#1d1c1d]">Claygent</span>
+                          <Badge variant="app">APP</Badge>
+                          <span className="text-[#616061] text-xs">{step.time}</span>
+                        </div>
+                        <div className="text-[#1d1c1d] mt-1">{step.content}</div>
+                      </div>
+                    </div>
+                  );
+                  return null;
+                })}
+                {showTyping && <TypingIndicator />}
+                <div ref={messagesEndRef} />
+              </div>
+
+              <div className="px-4 pb-4 flex-shrink-0">
+                <div className="bg-white border border-[#e0e0e0] rounded-lg shadow-sm">
+                  <div className="p-3"><span className="text-[#616061]">Message #sales-team</span></div>
+                  <div className="flex items-center justify-between px-3 py-2 border-t border-[#e0e0e0]">
+                    <div className="flex items-center gap-4 text-[#616061]">
+                      <span className="cursor-pointer hover:text-[#1d1c1d]">➕</span>
+                      <span className="cursor-pointer hover:text-[#1d1c1d] font-bold">Aa</span>
+                      <span className="cursor-pointer hover:text-[#1d1c1d]">😊</span>
+                      <span className="cursor-pointer hover:text-[#1d1c1d]">@</span>
+                      <span className="cursor-pointer hover:text-[#1d1c1d]">📹</span>
+                      <span className="cursor-pointer hover:text-[#1d1c1d]">🎤</span>
+                      <span className="border-l border-[#e0e0e0] pl-4"><ClaygentAvatar size="sm" /></span>
+                    </div>
+                    <button className="w-8 h-8 bg-[#007a5a] hover:bg-[#148567] rounded flex items-center justify-center text-white">▶</button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t border-[#e0e0e0] p-3 flex items-center justify-between bg-[#f8f8f8] flex-shrink-0">
+                <div className="flex items-center gap-2">
+                  <button onClick={() => currentStep > 0 && setCurrentStep(p => p - 1)} disabled={currentStep === 0} className="px-3 py-1.5 bg-white border border-[#e0e0e0] disabled:opacity-40 text-[#1d1c1d] rounded text-sm font-medium">← Prev</button>
+                  <button onClick={() => currentStep < steps.length - 1 && setCurrentStep(p => p + 1)} disabled={currentStep >= steps.length - 1} className="px-3 py-1.5 bg-gradient-to-r from-cyan-500 to-pink-500 disabled:opacity-40 text-white rounded text-sm font-medium">Next →</button>
+                  <button onClick={() => setIsPlaying(!isPlaying)} className={`px-3 py-1.5 rounded text-sm font-medium ${isPlaying ? 'bg-red-500 text-white' : 'bg-emerald-600 text-white'}`}>{isPlaying ? '⏸ Pause' : '▶ Play'}</button>
+                  <button onClick={() => { setCurrentStep(0); setIsPlaying(false); }} className="px-3 py-1.5 bg-white border border-[#e0e0e0] text-[#1d1c1d] rounded text-sm font-medium">↺ Reset</button>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-[#616061] text-sm">Step {currentStep + 1}/{steps.length}</span>
+                  <div className="flex gap-1">{steps.map((_, i) => <div key={i} className={`w-2 h-2 rounded-full ${i <= currentStep ? (i === currentStep ? 'bg-pink-500' : 'bg-cyan-400') : 'bg-[#e0e0e0]'}`} />)}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<ClaygentSlackDemo />);
+  </script>
+</body>
+</html>
